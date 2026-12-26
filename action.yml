@@ -1,0 +1,67 @@
+name: "Synter AEO & SEO Gate"
+description: "Zero-dependency CI quality gate auditing robots.txt AI crawler access, llms.txt validity, HTML SEO/AEO metadata, JSON-LD, and optional campaign UTM passthrough."
+author: "Synter Media AI"
+
+inputs:
+  root_dir:
+    description: "Repository root directory to audit."
+    required: false
+    default: "."
+  public_dir:
+    description: "Public static assets directory containing robots.txt and llms.txt. Leave empty to auto-detect public, apps/web/public, or root_dir."
+    required: false
+    default: ""
+  require_llms_txt:
+    description: "Fail the check if llms.txt is missing, invalid UTF-8, > 50 KB, or lacks headings/canonical links."
+    required: false
+    default: "true"
+  require_ai_crawlers_allowed:
+    description: "Fail the check if robots.txt blocks AI crawlers (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, PerplexityBot, Google-Extended) with Disallow: /."
+    required: false
+    default: "true"
+  min_seo_score:
+    description: "Minimum deterministic 0-100 SEO/AEO score required for each audited HTML landing page."
+    required: false
+    default: "75"
+  campaign_pages_glob:
+    description: "Optional comma-separated relative file paths or glob patterns (for example 'public/lp/**/*.html') for campaign landing pages to audit."
+    required: false
+    default: ""
+  require_utm_passthrough:
+    description: "Require data-synter-attribution='utm-passthrough' or same-origin UTM passthrough script on audited HTML pages."
+    required: false
+    default: "false"
+
+outputs:
+  passed:
+    description: "Whether all configured AEO and SEO gate checks passed ('true' or 'false')."
+    value: ${{ steps.gate.outputs.passed }}
+  min_page_score:
+    description: "Lowest SEO/AEO score across audited HTML pages (0-100), or 100 when no HTML pages were audited."
+    value: ${{ steps.gate.outputs.min_page_score }}
+  pages_audited:
+    description: "Total count of audited HTML landing pages."
+    value: ${{ steps.gate.outputs.pages_audited }}
+  blocking_issues:
+    description: "Number of blocking regressions detected."
+    value: ${{ steps.gate.outputs.blocking_issues }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run Synter AEO & SEO Gate
+      id: gate
+      shell: bash
+      env:
+        INPUT_ROOT_DIR: ${{ inputs.root_dir }}
+        INPUT_PUBLIC_DIR: ${{ inputs.public_dir }}
+        INPUT_REQUIRE_LLMS_TXT: ${{ inputs.require_llms_txt }}
+        INPUT_REQUIRE_AI_CRAWLERS_ALLOWED: ${{ inputs.require_ai_crawlers_allowed }}
+        INPUT_MIN_SEO_SCORE: ${{ inputs.min_seo_score }}
+        INPUT_CAMPAIGN_PAGES_GLOB: ${{ inputs.campaign_pages_glob }}
+        INPUT_REQUIRE_UTM_PASSTHROUGH: ${{ inputs.require_utm_passthrough }}
+      run: node "${{ github.action_path }}/src/run-gate.mjs"
+
+branding:
+  icon: "shield"
+  color: "green"

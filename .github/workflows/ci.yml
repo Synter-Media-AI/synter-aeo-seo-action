@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run Node test suite
+        run: node --test tests/run-gate.test.mjs
+      - name: Smoke test composite action against synthetic site fixture
+        run: |
+          mkdir -p /tmp/fixture-site/public
+          cat <<'ROBOTS' > /tmp/fixture-site/public/robots.txt
+          User-agent: *
+          Allow: /
+          ROBOTS
+          cat <<'LLMS' > /tmp/fixture-site/public/llms.txt
+          # Example Site
+
+          - [Home](https://example.com): Overview
+          LLMS
+      - name: Execute composite action
+        uses: ./
+        with:
+          root_dir: /tmp/fixture-site
+          require_llms_txt: "true"
+          require_ai_crawlers_allowed: "true"
