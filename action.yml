@@ -31,6 +31,10 @@ inputs:
     description: "Require data-synter-attribution='utm-passthrough' or same-origin UTM passthrough script on audited HTML pages."
     required: false
     default: "false"
+  live_preview_url:
+    description: "Optional live or preview deployment URL (for example https://preview.example.com) to audit with @synterai/mcp-server zero-account check_pr_growth_readiness."
+    required: false
+    default: ""
 
 outputs:
   passed:
@@ -61,6 +65,18 @@ runs:
         INPUT_CAMPAIGN_PAGES_GLOB: ${{ inputs.campaign_pages_glob }}
         INPUT_REQUIRE_UTM_PASSTHROUGH: ${{ inputs.require_utm_passthrough }}
       run: node "${{ github.action_path }}/src/run-gate.mjs"
+    - name: Run Optional Live Preview MCP Growth Audit
+      if: ${{ inputs.live_preview_url != '' }}
+      shell: bash
+      env:
+        LIVE_PREVIEW_URL: ${{ inputs.live_preview_url }}
+      run: |
+        node -e '
+          const url = process.env.LIVE_PREVIEW_URL;
+          console.log(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "synter-aeo-seo-action", version: "1.1.0" } } }));
+          console.log(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "check_pr_growth_readiness", arguments: { url } } }));
+        ' | npx -y @synterai/mcp-server@latest --toolset free-tools \
+          | tail -n 1 | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
 branding:
   icon: "shield"

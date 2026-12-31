@@ -11,7 +11,13 @@ Zero-dependency composite GitHub Action that blocks AEO and SEO regressions on p
 
 ## Quickstart Workflow
 
-Copy this workflow into `.github/workflows/synter-aeo-gate.yml`:
+Install this workflow automatically in any repo with one command:
+
+```bash
+npx -y @synterai/mcp-server@latest init --yes --ci
+```
+
+Or copy this workflow into `.github/workflows/synter-aeo-gate.yml`:
 
 ```yaml
 name: Synter AEO & SEO Gate
